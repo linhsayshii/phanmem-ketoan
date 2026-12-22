@@ -12,7 +12,7 @@ Phần mềm kế toán doanh nghiệp Việt Nam (web): TypeScript + PostgreSQL
 | `docs/dev/han-che.md`, `docs/dev/lich-su-giai-doan.md` | Hạn chế đã biết (không phải việc tồn đọng); lịch sử phạm vi và kiểm thử từng giai đoạn |
 | `docs/superpowers/specs/2026-10-19-phan-mem-ke-toan-design.md` | Đặc tả đã duyệt: kiến trúc, mô hình dữ liệu, quy tắc nghiệp vụ, danh sách phân hệ (mục 9), tham số pháp lý (mục 10) |
 | `docs/superpowers/plans/2026-10-19-lo-trinh-thuc-hien.md` | Lộ trình 8 giai đoạn: công việc và tiêu chí nghiệm thu từng giai đoạn |
-| `docs/superpowers/plans/2026-10-19-giai-doan-0-1-chi-tiet.md` | Kế hoạch chi tiết GĐ0–1 đã thực hiện: mẫu để viết kế hoạch các giai đoạn sau |
+| `docs/superpowers/plans/2026-10-19-giai-doan-0-1-chi-tiet.md` | Kế hoạch chi tiết GĐ0–1 đã thực hiện: hồ sơ lịch sử, gần 700 KB, chỉ tra đoạn cần |
 | `docs/superpowers/plans/2026-10-19-giai-doan-0-1-quyet-dinh.md` | 244 quyết định khi thực hiện GĐ0–1: quy ước đã chốt, việc đã hoãn |
 | `reports/Nghiệp vụ phần mềm kế toán.md` | Báo cáo nghiên cứu: danh sách nghiệp vụ Baseline/Differentiator/Niche, tích hợp, pháp lý |
 | `research_notes/Nghiệp vụ phần mềm kế toán/*.md` | Chi tiết theo nguồn: MISA, đối thủ, SUNSOFT PRO, mã nguồn mở, pháp lý, thiết kế sổ cái |
@@ -24,7 +24,7 @@ Phần mềm kế toán doanh nghiệp Việt Nam (web): TypeScript + PostgreSQL
 - `apps/api` (`@kt/api`): Fastify, module nghiệp vụ trong `src/modules/*`, kiểm thử trong `test/` (bất biến fast-check ở `test/invariants`).
 - `apps/web` (`@kt/web`): React 18 + Vite + Ant Design 5 + AG Grid, trang ở `src/pages`, E2E Playwright.
 - `apps/worker` (`@kt/worker`): pg-boss: tính lại số dư, sao lưu `pg_dump`.
-- `packages/db` (`@kt/db`): migration SQL đánh số `migrations/00NN_*.sql`, client Kysely, seed `demo-abc`, `dich-vu-xyz`.
+- `packages/db` (`@kt/db`): migration SQL đánh số bốn chữ số `migrations/NNNN_*.sql`, client Kysely, seed `demo-abc`, `dich-vu-xyz`.
 - `packages/domain` (`@kt/domain`): quy tắc thuần (tiền, số Việt Nam, kỳ kế toán).
 - `packages/ui` (`@kt/ui`): thành phần dùng chung (lưới nhập liệu bàn phím, ô số Việt Nam, tra cứu F4, bộ lọc nhớ).
 - `packages/coa-data` (`@kt/coa-data`): mẫu hệ thống tài khoản, sơ đồ kết chuyển, định nghĩa báo cáo theo chế độ; `*.status.json` là cổng dữ liệu pháp lý.
@@ -44,7 +44,7 @@ INVARIANTS=1 pnpm -F @kt/api test -- test/invariants test/sample-xyz.test.ts
 pnpm -F @kt/web e2e                  # cần trình duyệt Playwright
 ```
 
-Một gói: `pnpm -F @kt/api test -- test/vouchers.test.ts`. Kiểm thử chạy trên PostgreSQL thật; dùng cơ sở dữ liệu tạm theo `docs/dev/kiem-thu.md` khi DB phát triển phình to.
+Một gói: `pnpm -F @kt/api test -- test/vouchers.test.ts`. Kiểm thử chạy trên PostgreSQL thật; mỗi lần chạy tự tạo và xóa một cơ sở dữ liệu tạm (`docs/dev/kiem-thu.md`).
 
 ## Quy tắc bất biến (không được phá)
 
@@ -53,7 +53,7 @@ Một gói: `pnpm -F @kt/api test -- test/vouchers.test.ts`. Kiểm thử chạy
 - Chứng từ tự động (giá vốn, khấu hao, phân bổ, kết chuyển, chênh lệch tỷ giá, lương) là chứng từ thật có số, ngày, người lập và `source_doc_*`; chạy lại bằng đảo cũ, sinh mới. Loại chứng từ hệ thống (KC, DK) không sửa/xóa qua route chung.
 - Mọi bảng nghiệp vụ có `tenant_id`, row-level security bật, mọi `UNIQUE` có `tenant_id`. Hàm `SECURITY DEFINER` phải `SET search_path = public, pg_temp`.
 - Khóa ngoại giữa hai bảng cùng có `tenant_id` là tổng hợp `(tenant_id, x_id) REFERENCES cha (tenant_id, id)`; bảng cha có `UNIQUE (tenant_id, id)`; `ON DELETE SET NULL` chỉ xóa cột `x_id`: `SET NULL (x_id)`.
-- Migration 0001–0015 đã đóng băng: thay đổi lược đồ luôn bằng migration mới số tiếp theo, định nghĩa lại hàm từ thân cuối cùng của nó.
+- Migration đã đẩy là đóng băng, không sửa tại chỗ: thay đổi lược đồ luôn bằng migration mới số tiếp theo, định nghĩa lại hàm từ thân cuối cùng của nó.
 - Tham số pháp lý theo ngày hiệu lực trong `legal_param`; chế độ kế toán gắn với năm tài chính; định nghĩa báo cáo và sơ đồ kết chuyển là dữ liệu (`packages/coa-data`), không viết cứng.
 - Không bịa dữ liệu pháp lý. Hệ thống tài khoản TT99 và chỉ tiêu B01/B02/B03 chỉ nhập từ văn bản gốc; khi chưa có, giữ `complete=false` trong `*.status.json`.
 - Mọi thay đổi dữ liệu nghiệp vụ ghi `audit_event` (trước/sau). Báo cáo đọc trong giao dịch `REPEATABLE READ READ ONLY`.
@@ -63,8 +63,8 @@ Một gói: `pnpm -F @kt/api test -- test/vouchers.test.ts`. Kiểm thử chạy
 ## Quy trình làm một giai đoạn
 
 1. Đọc `docs/TIEP-THEO.md`, phần giai đoạn tương ứng trong lộ trình và đặc tả.
-2. Viết kế hoạch chi tiết bằng skill `superpowers:writing-plans`, lưu `docs/superpowers/plans/<ngày>-giai-doan-N-chi-tiet.md`, theo đúng khuôn kế hoạch GĐ0–1 (tác vụ nhỏ, mã thật, kiểm thử trước, lệnh chạy, commit). Không cần chờ người dùng duyệt kế hoạch: tự rà soát theo mục Self-Review rồi thực hiện.
-3. Thực hiện bằng `superpowers:subagent-driven-development`: mỗi tác vụ một subagent thực hiện, một subagent rà soát, sửa, rà soát lại. Ghi các quyết định vào `docs/superpowers/plans/<ngày>-giai-doan-N-quyet-dinh.md`.
+2. Viết kế hoạch chi tiết bằng skill `superpowers:writing-plans`, lưu `docs/superpowers/plans/<ngày>-giai-doan-N-chi-tiet.md`, gồm tác vụ nhỏ, mã thật, kiểm thử trước, lệnh chạy, commit; độ dài theo phạm vi giai đoạn. Không cần chờ người dùng duyệt kế hoạch: tự rà soát theo mục Self-Review rồi thực hiện.
+3. Thực hiện bằng `superpowers:subagent-driven-development`: giao subagent những tác vụ lớn, tách được; tác vụ nhỏ hoặc dính nhau thì tự làm hoặc gộp vào một lượt giao. Mỗi tác vụ đã giao có một subagent rà soát, sửa, rà soát lại; tác vụ tự làm được xét ở lượt rà soát toàn nhánh (bước 4). Ghi các quyết định vào `docs/superpowers/plans/<ngày>-giai-doan-N-quyet-dinh.md`.
 4. Kết thúc: rà soát toàn nhánh của giai đoạn, một đợt sửa, `pnpm lint && pnpm typecheck && pnpm test` và kiểm thử bất biến xanh, cập nhật `docs/user/giai-doan-N-*.md`, tag `gdN-hoan-tat`, cập nhật `docs/TIEP-THEO.md`, push.
 
 ### Chọn model
@@ -82,7 +82,7 @@ Một gói: `pnpm -F @kt/api test -- test/vouchers.test.ts`. Kiểm thử chạy
 ## Git
 
 - Nhánh `main`, commit nhỏ theo Conventional Commits, mô tả tiếng Việt, ví dụ `feat(cash): phiếu thu, phiếu chi và sổ quỹ`. Dòng cuối commit: trailer `Co-Authored-By` của model thực sự viết commit đó.
-- Remote `origin` là repo bare trên cùng VPS (`~/git/phanmem-ketoan.git`). Push `main` và tag sau mỗi tác vụ xong; không force-push.
+- Nơi push là repo bare trên VPS oracle (`~/git/phanmem-ketoan.git`): trên VPS là remote `origin`; trên máy Mac của người dùng là remote `oracle`, còn `origin` ở đó là GitHub. Push `main` và tag lên repo bare sau mỗi tác vụ xong; không force-push.
 - Không commit `.env`, bí mật, dữ liệu khách hàng. Không đọc dữ liệu giao dịch thật của SUNSOFT.
 
 ## Môi trường VPS oracle (khi chạy trên `linhsayshi-vps`)
